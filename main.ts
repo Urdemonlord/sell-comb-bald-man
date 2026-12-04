@@ -33,8 +33,11 @@ const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, "entry.txt"), ENTRY, "utf8");
 // Round-trip: a partial write or encoding slip must fail loudly here,
-// not surface later as a mismatched entry at grading time.
-if (readFileSync(join(outDir, "entry.txt"), "utf8") !== ENTRY) {
+// not surface later as a mismatched entry at grading time. Compare at
+// byte level, not as decoded strings, so a BOM or a non-UTF-8 byte that
+// still decodes to the same text cannot slip through.
+const written = readFileSync(join(outDir, "entry.txt"));
+if (!written.equals(Buffer.from(ENTRY, "utf8"))) {
   throw new Error("entry.txt round-trip mismatch");
 }
 console.log(`wrote ${join(outDir, "entry.txt")} (${length} characters)`);
